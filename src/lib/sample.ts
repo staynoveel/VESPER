@@ -1,0 +1,17 @@
+import { addDays, startOfWeek, today } from './dates'
+import { commit, db, fieldId, newItem, uid, type Change, type Item } from './db'
+/** Fictional, isolated content for the sample notebook only. It never touches another notebook. */
+export async function seedSample(ws: number) {
+  if (await db().items.count()) return; const d = today(), w = startOfWeek(d, ws), D = (n: number) => addDays(w, n), ch: Change[] = [], I = (title: string, date: string, p: Partial<Item> = {}) => ch.push({ t: 'items', put: newItem({ title, date, precision: p.start != null ? 'exact' : 'day', cal: 'study', ...p }) })
+  I('Physics class', D(0), { kind: 'event', start: 480, dur: 90, protect: 'class', rec: { freq: 'weekly', interval: 1, days: [1, 3] } }); I('Parabola problems', D(0), { qty: 5, dur: 40, subject: 'Calculus', enough: 'five problems + marking errors' }); I('Read chapter 4', D(0), { dur: 30, status: 'done' })
+  I('Chemistry tests', D(1), { qty: 20, dur: 45, subject: 'Chemistry' }); I('Mandarin: tones', D(1), { precision: 'window', win: 'evening', dur: 25 }); I('Electric field notes', D(2), { dur: 35, subject: 'Physics' }); I('Piano practice', D(2), { start: 1080, dur: 40, cal: 'personal' }); I('Geometry quiz', D(3), { kind: 'event', start: 600, dur: 60 }); I('Error notebook review', D(3), { dur: 30 }); I('Essay outline', D(4), { dur: 40 }); I('Dinner with cousins', D(5), { kind: 'event', start: 1170, dur: 90, cal: 'personal', protect: 'meal' }); I('Oil painting', D(5), { cal: 'personal' }); I('Plan next week', D(6), { dur: 15 })
+  for (const [t, s] of [['Finish parabola set', 'priority'], ['Geometry quiz', 'priority'], ['Call the library', 'todo'], ['Buy watercolor paper', 'todo'], ['Tidy desk', 'todo']] as const) I(t, w, { precision: 'week', slot: s, cal: 'personal' })
+  I('Dinner', d, { kind: 'event', start: 1200, dur: 40, protect: 'meal', cal: 'personal', rec: { freq: 'daily', interval: 1 } })
+  const tr = ['Reading', 'Water', 'Movement', 'Mandarin'].map((name, i) => ({ id: uid(), name, type: i === 1 ? 'count' : 'yesno', order: i })); tr.forEach(t => ch.push({ t: 'trackers', put: t })); [0, 1, 3].forEach(n => ch.push({ t: 'obs', put: { id: `${tr[0].id}|${D(n)}`, tracker: tr[0].id, date: D(n), v: true } })); [6, 5].forEach((v, n) => ch.push({ t: 'obs', put: { id: `${tr[1].id}|${D(n)}`, tracker: tr[1].id, date: D(n), v } }))
+  const pg = 'week:' + weekId(w); ch.push({ t: 'fields', put: { id: fieldId(pg, 'notes'), page: pg, slot: 'notes', v: 'Bring the red pen on Thursday.\nAsk about exercise 12.' } })
+  for (const [art, a, fx, fy, r] of [['cherries', 'f:notes', .78, .3, 8], ['bow', 'w:todo', .72, .62, -6]] as const) ch.push({ t: 'stickers', put: { id: uid(), page: pg, anchor: a, fx, fy, w: 64, rot: r, op: 1, z: ch.length, art } })
+  const R = (type: string, x: any) => ch.push({ t: 'records', put: { id: uid(), type, at: Date.now(), d: x } }); R('book', { title: 'The Glass Orchard', author: 'M. Hale', pages: 240, nextpage: 64, status: 'Current' }); R('show', { title: 'Lanterns over Han', season: 1, episode: 3, status: 'Current' }); R('goal', { title: 'Entrance exam 1407', status: 'Current' }); R('topic', { title: 'Parabolas', subject: 'Calculus', status: 'To check' }); R('project', { title: 'iWISE sample', status: 'Current', due: D(20) })
+  await commit('add', ch, { src: 'log' })
+}
+import { weekKey } from './dates'
+const weekId = (w: string) => weekKey(w, new Date(w + 'T12:00').getDay())

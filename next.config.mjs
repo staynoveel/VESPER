@@ -1,0 +1,6 @@
+/** @type {import('next').NextConfig} */
+export default { reactStrictMode: true, poweredByHeader: false, devIndicators: false,
+  async headers() { return [
+    { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
+    { source: '/:path*', headers: [
+      { key: 'X-Content-Type-Options', value: 'nosniff' }, { key: 'Referrer-Policy', value: 'no-referrer' }, { key: 'X-Frame-Options', value: 'DENY' } ] } ] } }

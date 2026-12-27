@@ -1,0 +1,11 @@
+'use client'
+import type { ISO } from '@/lib/dates'
+import { L } from '@/lib/collections'
+import { useFmt, useT, useUI } from './store'
+import { Inline, Label, useField } from './common'
+import { CollTable, useRecords } from './collections'
+/** Totals are always computed from entries. Transfers move money between accounts and are never spending. */
+export function MoneySummary({ from, to, page }: { from: ISO; to: ISO; page: string }) {
+  const xs = useRecords('money').filter(r => r.d.date >= from && r.d.date <= to), f = useFmt(), t = useT(), { s, set } = useUI(), l = (x: string) => L(x, s.locale), [bud, setBud] = useField<number | null>(page, 'budget', null), sum = (k: string) => xs.filter(r => r.d.kind === k).reduce((a, r) => a + (+r.d.amount || 0), 0), inc = sum('Income'), exp = sum('Expense'), cats = new Map<string, number>(); xs.filter(r => r.d.kind === 'Expense').forEach(r => cats.set(r.d.category || '—', (cats.get(r.d.category || '—') ?? 0) + (+r.d.amount || 0))); const pc = bud ? Math.round(exp / bud * 100) : null
+  return <div className="flow"><div className="gr2"><div><Label right={<select aria-label={t('currency')} value={s.currency} onChange={e => set({ currency: e.target.value })}>{['IRT', 'IRR', 'USD', 'EUR', 'CNY', 'JPY', 'RUB'].map(c => <option key={c}>{c}</option>)}</select>}>{l('Summary')}</Label><dl className="kv"><dt>{l('Income')}</dt><dd>{xs.length ? f.money(inc) : t('notMeasured')}</dd><dt>{l('Expense')}</dt><dd>{xs.length ? f.money(exp) : t('notMeasured')}</dd><dt>{l('Transfer')}</dt><dd>{f.money(sum('Transfer'))}</dd><dt>{l('Budget')}</dt><dd><Inline type="number" value={bud == null ? '' : String(bud)} label={l('Budget')} onSave={v => setBud(v ? +v : null)} /></dd></dl>{pc != null && pc >= 75 && <p className="hint" role="status">{l('Budget')}: {f.n(pc)}% {pc >= 100 ? '(100)' : pc >= 90 ? '(90)' : '(75)'}</p>}</div><div><Label>{l('Category')}</Label><dl className="kv">{[...cats].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => [<dt key={k} dir="auto">{k}</dt>, <dd key={k + 'v'}>{f.money(v)}</dd>])}</dl></div></div><Label>{l('Money')}</Label><CollTable type="money" compact /><Label>{l('Subscriptions')}</Label><CollTable type="sub" compact /><Label>{l('Bills')}</Label><CollTable type="bill" compact /></div>
+}
